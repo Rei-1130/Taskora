@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Matkul Saya - Taskora</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        .container { max-width: 800px; margin: 0 auto; }
+        .card { background: white; border-radius: 20px; padding: 24px; margin-bottom: 24px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
+        .matkul-item {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 12px; border-bottom: 1px solid #e2e8f0;
+        }
+        .matkul-item:last-child { border-bottom: none; }
+        .btn-sm { padding: 6px 12px; border-radius: 20px; border: none; cursor: pointer; font-size: 12px; }
+        .btn-danger { background: #fee2e2; color: #b91c1c; }
+        .btn-primary { background: #1F4E79; color: white; }
+        .btn-success { background: #28a745; color: white; }
+        .add-form { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 16px; }
+        .add-form select, .add-form input { padding: 8px; border-radius: 12px; border: 1px solid #ccc; flex: 1; min-width: 150px; }
+        .add-form button { padding: 8px 16px; border-radius: 30px; border: none; cursor: pointer; background: #1F4E79; color: white; }
+    </style>
+</head>
+<body>
+<div class="app">
+    <div class="sidebar" id="sidebar"></div>
+    <div class="main-content">
+        <div class="top-bar">
+            <div><i class="fas fa-calendar-alt"></i> <span>Matkul Saya</span></div>
+            <div class="user-info">
+                <span id="userName"></span>
+                <div class="avatar" id="userAvatar"></div>
+                <a href="#" onclick="logout()" style="color: #64748b;"><i class="fas fa-sign-out-alt"></i></a>
+            </div>
+        </div>
+        <div class="container">
+            <div class="card">
+                <h2>📚 Mata Kuliah Saya</h2>
+                <div id="enrolledList">Memuat...</div>
+                <hr style="margin: 20px 0;">
+                <h4>Tambah Mata Kuliah</h4>
+                <div class="add-form">
+                    <select id="addMatkulSelect"><option value="">-- Pilih --</option></select>
+                    <input type="number" id="addSemester" placeholder="Semester" value="4" min="1" max="8">
+                    <button id="addMatkulBtn" class="btn-success">+ Tambah</button>
+                </div>
+                <div id="addMessage" style="margin-top:8px;"></div>
+            </div>
+        </div>
+    </div>
+    <div class="mobile-bottom-nav" id="mobileNav"></div>
+</div>
+<script src="js/api_helper.js"></script>
+<script>
+    requireAuth();
+    const user = getUser();
+    if (user.role !== 'mahasiswa') {
+        alert('Hanya untuk mahasiswa');
+        window.location.href = 'dashboard.html';
+    }
+    document.getElementById('userName').innerText = user.nama;
+    document.getElementById('userAvatar').innerText = user.nama.charAt(0).toUpperCase();
+
+    let allMatkul = [];
+
+    function buildNavigation() {
+        const sidebar = document.getElementById('sidebar');
+        const mobile = document.getElementById('mobileNav');
+        const navHTML = `
+            <h3><i class="fas fa-book"></i> Taskora</h3>
+            <nav>
+                <a href="dashboard.html"><i class="fas fa-home"></i> Dashboard</a>
+                <a href="tugas.html"><i class="fas fa-tasks"></i> Daftar Tugas</a>
+                <a href="schedule.html"><i class="fas fa-calendar-alt"></i> Schedule</a>
+                <a href="notifikasi.html"><i class="fas fa-bell"></i> Notifikasi</a>
+                <a href="matkul_saya.html" class="active"><i class="fas fa-book"></i> Matkul Saya</a>
+                <a href="profil.html"><i class="fas fa-user"></i> Profil</a>
+            </nav>
+        `;
+        sidebar.innerHTML = navHTML;
+        mobile.innerHTML = navHTML;
+    }
+    buildNavigation();
+
+    async function loadEnrolled() {
+        const enrolled = await getEnrollment(user.id_user);
+        const container = document.getElementById('enrolledList');
+        if (!enrolled || enrolled.length === 0) {
+            container.innerHTML = '<p>Belum ada mata kuliah yang diambil.</p>';
+            return;
+        }
+        let html = '';
+        enrolled.forEach(e => {
+            html += `
+                <div class="matkul-item">
+                    <div>
+                        <strong>${e.nama_matkul}</strong> (${e.kode_matkul})<br>
+                        <small>Semester ${e.semester} · Tahun ${e.tahun_akademik}</small>
+                    </div>
+                    <button class="btn-sm btn-danger" onclick="hapusEnrollment(${e.id_enrollment})">Hapus</button>
+                </div>
+            `;
+        });
+        container.innerHTML = html;
+    }
+
+    async function loadAllMatkul() {
+        allMatkul = await getMatkul();
+        const select = document.getElementById('addMatkulSelect');
+        select.innerHTML = '<option value="">-- Pilih --</option>';
+        allMatkul.forEach(m => {
+            select.innerHTML += `<option value="${m.id_matkul}">${m.nama_matkul} (${m.kode_matkul})</option>`;
+        });
+    }
+
+    window.hapusEnrollment = async (id) => {
+        if (!confirm('Hapus mata kuliah ini dari daftar?')) return;
+        const result = await deleteEnrollment(id);
+        if (result.success) {
+            loadEnrolled();
+            document.getElementById('addMessage').innerHTML = '<span style="color:green;">Berhasil dihapus</span>';
+        } else {
+            document.getElementById('addMessage').innerHTML = '<span style="color:red;">Gagal menghapus</span>';
+        }
+    };
+
+    document.getElementById('addMatkulBtn').addEventListener('click', async () => {
+        const id_matkul = document.getElementById('addMatkulSelect').value;
+        const semester = document.getElementById('addSemester').value;
+        if (!id_matkul || !semester) {
+            document.getElementById('addMessage').innerHTML = '<span style="color:red;">Pilih mata kuliah dan semester</span>';
+            return;
+        }
+        const result = await addEnrollment({
+            user_id: user.id_user,
+            id_matkul: id_matkul,
+            semester: semester,
+            tahun_akademik: '2025/2026'
+        });
+        if (result.success) {
+            document.getElementById('addMessage').innerHTML = '<span style="color:green;">Berhasil ditambahkan</span>';
+            loadEnrolled();
+        } else {
+            document.getElementById('addMessage').innerHTML = '<span style="color:red;">Gagal menambahkan</span>';
+        }
+    });
+
+    loadEnrolled();
+    loadAllMatkul();
+</script>
+</body>
+</html>

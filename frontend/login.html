@@ -1,0 +1,431 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#1C2E4A">
+    <title>Masuk - Taskora</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        .auth-split {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            min-height: 100vh;
+        }
+
+        .auth-left {
+            background: linear-gradient(135deg, var(--midnight-blue) 0%, var(--deep-navy) 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 40px 20px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* Animated background circles */
+        .auth-left::before {
+            content: '';
+            position: absolute;
+            width: 400px;
+            height: 400px;
+            background: radial-gradient(circle, rgba(255, 255, 255, 0.15) 0%, transparent 70%);
+            border-radius: 50%;
+            top: -200px;
+            right: -200px;
+            animation: float 6s ease-in-out infinite;
+        }
+
+        .auth-left::after {
+            content: '';
+            position: absolute;
+            width: 300px;
+            height: 300px;
+            background: radial-gradient(circle, rgba(255, 255, 255, 0.08) 0%, transparent 70%);
+            border-radius: 50%;
+            bottom: -150px;
+            left: -150px;
+            animation: float-reverse 8s ease-in-out infinite;
+        }
+
+        .auth-content {
+            position: relative;
+            z-index: 1;
+            color: white;
+            max-width: 400px;
+            text-align: center;
+        }
+
+        .auth-icon {
+            font-size: 64px;
+            margin-bottom: 24px;
+            display: inline-block;
+            animation: bounce 3s ease-in-out infinite;
+        }
+
+        .auth-content h1 {
+            color: white;
+            font-size: 36px;
+            margin-bottom: 12px;
+            font-weight: 700;
+            letter-spacing: -1px;
+        }
+
+        .auth-content p {
+            color: rgba(255, 255, 255, 0.85);
+            font-size: 15px;
+            line-height: 1.6;
+        }
+
+        .auth-right {
+            background: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 40px 20px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* Floral pattern for right side */
+        .auth-right::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            right: 0;
+            width: 300px;
+            height: 300px;
+            opacity: 0.05;
+            background: repeating-linear-gradient(45deg, var(--midnight-blue) 0px, var(--midnight-blue) 2px, transparent 2px, transparent 8px);
+            pointer-events: none;
+        }
+        .auth-right::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 300px;
+            height: 300px;
+            opacity: 0.05;
+            background: repeating-linear-gradient(135deg, var(--midnight-blue) 0px, var(--midnight-blue) 2px, transparent 2px, transparent 8px);
+            pointer-events: none;
+        }
+
+        .login-form {
+            width: 100%;
+            max-width: 380px;
+            position: relative;
+            z-index: 2;
+        }
+
+        .login-form h2 {
+            font-size: 28px;
+            margin-bottom: 8px;
+            text-align: center;
+        }
+
+        .login-form .subtitle {
+            text-align: center;
+            color: var(--dusty-blue);
+            font-size: 14px;
+            margin-bottom: 32px;
+        }
+
+        .social-login {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+
+        .social-btn {
+            flex: 1;
+            padding: 12px;
+            border: 2px solid var(--ivory);
+            background: var(--white);
+            border-radius: 12px;
+            cursor: pointer;
+            transition: var(--transition);
+            font-size: 20px;
+        }
+
+        .social-btn:hover {
+            border-color: var(--midnight-blue);
+            background: var(--light-bg);
+            transform: translateY(-2px);
+        }
+
+        .divider {
+            text-align: center;
+            margin: 24px 0;
+            position: relative;
+        }
+
+        .divider::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 0;
+            right: 0;
+            height: 1px;
+            background: var(--ivory);
+        }
+
+        .divider span {
+            background: var(--white);
+            padding: 0 12px;
+            color: var(--dusty-blue);
+            font-size: 13px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .remember-forgot {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+            font-size: 13px;
+        }
+
+        .remember-forgot input[type="checkbox"] {
+            accent-color: var(--midnight-blue);
+        }
+
+        .forgot-link {
+            color: var(--midnight-blue);
+            text-decoration: none;
+            transition: var(--transition);
+        }
+
+        .forgot-link:hover {
+            text-decoration: underline;
+        }
+
+        .signup-link {
+            text-align: center;
+            margin-top: 20px;
+            font-size: 14px;
+            color: var(--dusty-blue);
+        }
+
+        .signup-link a {
+            color: var(--midnight-blue);
+            font-weight: 600;
+            text-decoration: none;
+        }
+
+        .signup-link a:hover {
+            text-decoration: underline;
+        }
+
+        .demo-info {
+            margin-top: 24px;
+            padding: 12px;
+            background: var(--light-bg);
+            border-radius: 12px;
+            font-size: 12px;
+            color: var(--dusty-blue);
+            text-align: center;
+            border-left: 4px solid var(--midnight-blue);
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px) translateX(0px); }
+            50% { transform: translateY(-20px) translateX(-10px); }
+        }
+
+        @keyframes float-reverse {
+            0%, 100% { transform: translateY(0px) translateX(0px); }
+            50% { transform: translateY(20px) translateX(10px); }
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-20px); }
+        }
+
+        @keyframes drift {
+            0% { transform: translateX(0px) translateY(0px); }
+            100% { transform: translateX(30px) translateY(30px); }
+        }
+
+        @keyframes drift-reverse {
+            0% { transform: translateX(0px) translateY(0px); }
+            100% { transform: translateX(-30px) translateY(-30px); }
+        }
+
+        @media (max-width: 1024px) {
+            .auth-split {
+                grid-template-columns: 1fr;
+            }
+
+            .auth-left {
+                display: none;
+            }
+
+            .auth-right {
+                padding: 40px 20px;
+            }
+
+            .login-form {
+                max-width: 100%;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .auth-right {
+                padding: 20px;
+            }
+
+            .login-form h2 {
+                font-size: 24px;
+            }
+
+            .login-form {
+                max-width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="auth-split">
+    <!-- Left Side -->
+    <div class="auth-left">
+        <div class="auth-content">
+            <div class="auth-icon">📘</div>
+            <h1>Taskora</h1>
+            <p>Kelola tugas dan proyek Anda dengan mudah dan efisien. Sempurna untuk mahasiswa dan dosen.</p>
+        </div>
+    </div>
+
+    <!-- Right Side -->
+    <div class="auth-right">
+        <div class="login-form">
+            <h2>Masuk</h2>
+            <p class="subtitle">Selamat datang kembali</p>
+
+            <div id="alertContainer"></div>
+
+            <form id="loginForm">
+                <div class="input-group">
+                    <label for="email">Email</label>
+                    <input type="email" id="email" placeholder="nama@email.com" required autocomplete="email">
+                </div>
+
+                <div class="input-group">
+                    <label for="password">Password</label>
+                    <div class="password-wrapper">
+                        <input type="password" id="password" placeholder="••••••••" required autocomplete="current-password">
+                        <span class="toggle-password" id="togglePassword">
+                            <i class="fas fa-eye"></i>
+                        </span>
+                    </div>
+                </div>
+
+                <div class="remember-forgot">
+                    <label>
+                        <input type="checkbox" id="rememberMe"> Ingat saya
+                    </label>
+                    <a href="#" class="forgot-link">Lupa password?</a>
+                </div>
+
+                <button type="submit" class="btn-primary">
+                    <i class="fas fa-sign-in-alt"></i> Masuk
+                </button>
+            </form>
+
+            <div class="demo-info">
+                <strong>Demo:</strong> mahasiswa@taskora.com / password123
+            </div>
+
+            <div class="signup-link">
+                Belum punya akun? <a href="register.html">Daftar di sini</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const API_BASE = 'http://localhost/taskora/backend/api/';
+
+    // Toggle password visibility
+    document.getElementById('togglePassword').addEventListener('click', function() {
+        const passwordInput = document.getElementById('password');
+        const icon = this.querySelector('i');
+        
+        if (passwordInput.type === 'password') {
+            passwordInput.type = 'text';
+            icon.classList.remove('fa-eye');
+            icon.classList.add('fa-eye-slash');
+        } else {
+            passwordInput.type = 'password';
+            icon.classList.remove('fa-eye-slash');
+            icon.classList.add('fa-eye');
+        }
+    });
+
+    // Show alert
+    function showAlert(message, type = 'error') {
+        const alertContainer = document.getElementById('alertContainer');
+        const alertEl = document.createElement('div');
+        alertEl.className = `alert alert-${type}`;
+        alertEl.innerHTML = `
+            <i class="fas fa-${type === 'error' ? 'exclamation-circle' : 'check-circle'}"></i>
+            <span>${message}</span>
+        `;
+        alertContainer.innerHTML = '';
+        alertContainer.appendChild(alertEl);
+    }
+
+    // Handle login
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        
+        const email = document.getElementById('email').value.trim();
+        const password = document.getElementById('password').value;
+
+        try {
+            const response = await fetch(API_BASE + 'login.php', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email, password })
+            });
+
+            const data = await response.json();
+
+            if (data.success) {
+                localStorage.setItem('user', JSON.stringify(data.user));
+                showAlert('Login berhasil! Mengalihkan...', 'success');
+                setTimeout(() => {
+                    window.location.href = 'dashboard.html';
+                }, 1500);
+            } else {
+                showAlert(data.message || 'Email atau password salah');
+            }
+        } catch (error) {
+            showAlert('Gagal menghubungi server. Pastikan backend berjalan.');
+            console.error('Error:', error);
+        }
+    });
+
+    // Remember me functionality
+    window.addEventListener('load', () => {
+        const rememberMe = localStorage.getItem('rememberEmail');
+        if (rememberMe) {
+            document.getElementById('email').value = rememberMe;
+            document.getElementById('rememberMe').checked = true;
+        }
+    });
+
+    document.getElementById('loginForm').addEventListener('submit', () => {
+        if (document.getElementById('rememberMe').checked) {
+            localStorage.setItem('rememberEmail', document.getElementById('email').value);
+        } else {
+            localStorage.removeItem('rememberEmail');
+        }
+    });
+</script>
+</body>
+</html>

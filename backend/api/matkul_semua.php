@@ -1,0 +1,7 @@
+<?php
+require_once '../config/database.php';
+header('Content-Type: application/json');
+
+$stmt = $pdo->query("SELECT id_matkul, kode_matkul, nama_matkul FROM mata_kuliah ORDER BY nama_matkul");
+echo json_encode($stmt->fetchAll());
+?>

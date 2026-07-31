@@ -1,0 +1,468 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#1C2E4A">
+    <title>Kelola Pengampu - Taskora</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        .admin-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 32px;
+            flex-wrap: wrap;
+            gap: 16px;
+        }
+
+        .admin-header h2 {
+            font-size: 28px;
+            color: var(--deep-navy);
+        }
+
+        .table-wrapper {
+            background: white;
+            border-radius: 16px;
+            padding: 20px;
+            box-shadow: var(--shadow-sm);
+            overflow-x: auto;
+            margin-bottom: 32px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        thead th {
+            text-align: left;
+            padding: 16px;
+            border-bottom: 2px solid var(--ivory);
+            font-weight: 600;
+            color: var(--midnight-blue);
+            font-size: 13px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        tbody td {
+            padding: 16px;
+            border-bottom: 1px solid var(--ivory);
+            font-size: 14px;
+            color: var(--dusty-blue);
+        }
+
+        tbody tr:hover {
+            background: var(--light-bg);
+        }
+
+        .matkul-cell {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .matkul-name {
+            font-weight: 600;
+            color: var(--midnight-blue);
+            margin-bottom: 4px;
+        }
+
+        .matkul-code {
+            font-size: 12px;
+            color: var(--dusty-blue);
+        }
+
+        .dosen-cell {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .dosen-name {
+            font-weight: 600;
+            color: var(--midnight-blue);
+            margin-bottom: 4px;
+        }
+
+        .dosen-nip {
+            font-size: 12px;
+            color: var(--dusty-blue);
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 8px;
+        }
+
+        .action-btn {
+            padding: 6px 12px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 12px;
+            transition: var(--transition);
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .btn-delete {
+            background: #FFE5E5;
+            color: #C41E3A;
+        }
+
+        .btn-delete:hover {
+            background: #C41E3A;
+            color: white;
+        }
+
+        .add-button {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 12px 24px;
+            background: linear-gradient(135deg, var(--midnight-blue) 0%, var(--dusty-blue) 100%);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            font-weight: 600;
+            box-shadow: var(--shadow-md);
+            transition: var(--transition);
+            margin-bottom: 24px;
+        }
+
+        .add-button:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-lg);
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: var(--dusty-blue);
+        }
+
+        .empty-state i {
+            font-size: 48px;
+            margin-bottom: 16px;
+            opacity: 0.5;
+        }
+
+        @media (max-width: 768px) {
+            .admin-header {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+
+            table {
+                font-size: 12px;
+            }
+
+            th, td {
+                padding: 12px 8px;
+            }
+
+            .add-button {
+                width: 100%;
+                justify-content: center;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="app">
+    <!-- Sidebar -->
+    <div class="sidebar" id="sidebar">
+        <h3><i class="fas fa-book"></i> Taskora</h3>
+        <nav id="sidebarNav"></nav>
+    </div>
+
+    <!-- Main Content -->
+    <div class="main-content">
+        <!-- Top Bar -->
+        <div class="top-bar">
+            <div>
+                <i class="fas fa-calendar-alt"></i>
+                <span id="semesterInfo">Semester Genap 2025/2026</span>
+            </div>
+            <div class="user-info">
+                <span id="userName">User</span>
+                <div class="avatar" id="userAvatar">U</div>
+                <a href="#" onclick="logout()" style="color: var(--dusty-blue); text-decoration: none;">
+                    <i class="fas fa-sign-out-alt"></i>
+                </a>
+            </div>
+        </div>
+
+        <!-- Admin Header -->
+        <div class="admin-header">
+            <h2><i class="fas fa-chalkboard-user"></i> Kelola Pengampu</h2>
+        </div>
+
+        <!-- Add Button -->
+        <button class="add-button" onclick="openAddModal()">
+            <i class="fas fa-plus"></i> Tambah Pengampu
+        </button>
+
+        <!-- Table -->
+        <div class="table-wrapper">
+            <table id="pengampuTable">
+                <thead>
+                    <tr>
+                        <th>Mata Kuliah</th>
+                        <th>Dosen Pengampu</th>
+                        <th>Status</th>
+                        <th>Aksi</th>
+                    </tr>
+                </thead>
+                <tbody id="pengampuList">
+                    <tr>
+                        <td colspan="4" style="text-align: center; padding: 40px;">
+                            <div class="loading"></div>
+                            <p style="margin-top: 16px; color: var(--dusty-blue);">Memuat data...</p>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Mobile Bottom Navigation -->
+    <div class="mobile-bottom-nav" id="mobileNav"></div>
+</div>
+
+<!-- Add/Edit Modal -->
+<div id="pengampuModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3 id="modalTitle">Tambah Pengampu</h3>
+            <button class="close-modal" onclick="document.getElementById('pengampuModal').classList.remove('active')">&times;</button>
+        </div>
+        <form id="pengampuForm">
+            <div class="form-group">
+                <label>Pilih Mata Kuliah</label>
+                <select id="matkulSelect" required>
+                    <option value="">-- Pilih Mata Kuliah --</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Pilih Dosen</label>
+                <select id="dosenSelect" required>
+                    <option value="">-- Pilih Dosen --</option>
+                </select>
+            </div>
+            <button type="submit" class="btn-primary">Simpan Pengampu</button>
+        </form>
+    </div>
+</div>
+
+<script src="js/api_helper.js"></script>
+<script>
+    // Check authentication
+    requireAuth();
+    
+    const user = getUser();
+    if (!user || user.role !== 'admin') {
+        window.location.href = 'dashboard.html';
+    }
+
+    let allPengampu = [];
+    let allMatkul = [];
+    let allDosen = [];
+
+    // Build navigation
+    function buildNavigation() {
+        const sidebar = document.getElementById('sidebarNav');
+        const mobileNav = document.getElementById('mobileNav');
+        
+        const navHTML = `
+            <a href="dashboard.html">
+                <i class="fas fa-home"></i> Dashboard
+            </a>
+            <a href="admin_users.html">
+                <i class="fas fa-users-cog"></i> Kelola Pengguna
+            </a>
+            <a href="admin_matkul.html">
+                <i class="fas fa-book"></i> Kelola Matkul
+            </a>
+            <a href="admin_pengampu.html" class="active">
+                <i class="fas fa-chalkboard-user"></i> Kelola Pengampu
+            </a>
+        `;
+
+        sidebar.innerHTML = navHTML;
+        mobileNav.innerHTML = navHTML;
+    }
+
+    // Update user info
+    function updateUserInfo() {
+        const initial = user.nama.charAt(0).toUpperCase();
+        document.getElementById('userAvatar').textContent = initial;
+        document.getElementById('userName').textContent = user.nama;
+    }
+
+    // Load data
+    async function loadData() {
+        try {
+            // Load pengampu
+            const pengampuRes = await fetch(API_BASE + 'admin/pengampu_list.php');
+            allPengampu = await pengampuRes.json();
+
+            // Load matkul
+            const matkulRes = await fetch(API_BASE + 'matkul.php');
+            allMatkul = await matkulRes.json();
+
+            // Load dosen (users with role dosen)
+            const usersRes = await fetch(API_BASE + 'admin/users.php');
+            const allUsers = await usersRes.json();
+            allDosen = allUsers.filter(u => u.role === 'dosen');
+
+            renderPengampu();
+            populateSelects();
+        } catch (error) {
+            console.error('Error loading data:', error);
+            document.getElementById('pengampuList').innerHTML = `
+                <tr><td colspan="4" style="text-align: center; color: red;">Gagal memuat data</td></tr>
+            `;
+        }
+    }
+
+    // Render pengampu
+    function renderPengampu() {
+        if (allPengampu.length === 0) {
+            document.getElementById('pengampuList').innerHTML = `
+                <tr><td colspan="4">
+                    <div class="empty-state">
+                        <i class="fas fa-inbox"></i>
+                        <h4>Tidak ada pengampu</h4>
+                        <p>Klik tombol "Tambah Pengampu" untuk menambah pengampu</p>
+                    </div>
+                </td></tr>
+            `;
+            return;
+        }
+
+        let html = '';
+        allPengampu.forEach(p => {
+            html += `
+                <tr>
+                    <td>
+                        <div class="matkul-cell">
+                            <div class="matkul-name">${p.nama_matkul}</div>
+                            <div class="matkul-code">${p.kode_matkul}</div>
+                        </div>
+                    </td>
+                    <td>
+                        <div class="dosen-cell">
+                            <div class="dosen-name">${p.nama_dosen}</div>
+                            <div class="dosen-nip">${p.nip || '-'}</div>
+                        </div>
+                    </td>
+                    <td><span class="badge badge-success">Aktif</span></td>
+                    <td>
+                        <div class="action-buttons">
+                            <button class="action-btn btn-delete" onclick="deletePengampu(${p.id_pengampu})">
+                                <i class="fas fa-trash"></i> Hapus
+                            </button>
+                        </div>
+                    </td>
+                </tr>
+            `;
+        });
+
+        document.getElementById('pengampuList').innerHTML = html;
+    }
+
+    // Populate selects
+    function populateSelects() {
+        const matkulSelect = document.getElementById('matkulSelect');
+        const dosenSelect = document.getElementById('dosenSelect');
+
+        // Clear existing options
+        matkulSelect.innerHTML = '<option value="">-- Pilih Mata Kuliah --</option>';
+        dosenSelect.innerHTML = '<option value="">-- Pilih Dosen --</option>';
+
+        // Add matkul options
+        allMatkul.forEach(m => {
+            const option = document.createElement('option');
+            option.value = m.id_matkul;
+            option.textContent = `${m.kode_matkul} - ${m.nama_matkul}`;
+            matkulSelect.appendChild(option);
+        });
+
+        // Add dosen options
+        allDosen.forEach(d => {
+            const option = document.createElement('option');
+            option.value = d.id_user;
+            option.textContent = d.nama;
+            dosenSelect.appendChild(option);
+        });
+    }
+
+    // Open add modal
+    function openAddModal() {
+        document.getElementById('modalTitle').textContent = 'Tambah Pengampu';
+        document.getElementById('pengampuForm').reset();
+        document.getElementById('pengampuModal').classList.add('active');
+    }
+
+    // Delete pengampu
+    function deletePengampu(id) {
+        if (confirm('Yakin ingin menghapus pengampu ini?')) {
+            fetch(API_BASE + 'admin/pengampu_delete.php', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ id_pengampu: id })
+            })
+            .then(r => r.json())
+            .then(data => {
+                if (data.success) {
+                    alert('Pengampu berhasil dihapus');
+                    loadData();
+                } else {
+                    alert('Gagal menghapus pengampu');
+                }
+            })
+            .catch(e => alert('Error: ' + e.message));
+        }
+    }
+
+    // Handle form submit
+    document.getElementById('pengampuForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        const data = {
+            id_matkul: document.getElementById('matkulSelect').value,
+            id_dosen: document.getElementById('dosenSelect').value
+        };
+
+        try {
+            const response = await fetch(API_BASE + 'admin/pengampu_create.php', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+
+            const result = await response.json();
+            if (result.success) {
+                alert('Pengampu berhasil ditambahkan');
+                document.getElementById('pengampuModal').classList.remove('active');
+                loadData();
+            } else {
+                alert(result.message || 'Gagal menambah pengampu');
+            }
+        } catch (error) {
+            alert('Error: ' + error.message);
+        }
+    });
+
+    // Initialize
+    buildNavigation();
+    updateUserInfo();
+    loadData();
+</script>
+</body>
+</html>

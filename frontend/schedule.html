@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Schedule Tugas - Taskora</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        .calendar-container {
+            background: white;
+            border-radius: 20px;
+            padding: 20px;
+            margin-bottom: 24px;
+        }
+        .calendar-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        .calendar-header button {
+            background: #1F4E79;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 30px;
+            cursor: pointer;
+        }
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 8px;
+            text-align: center;
+        }
+        .calendar-day {
+            padding: 12px 8px;
+            border-radius: 12px;
+            background: #f8fafc;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .calendar-day.has-tasks {
+            background: #e0f2fe;
+            font-weight: bold;
+            color: #0369a1;
+        }
+        .calendar-day.today {
+            background: #1F4E79;
+            color: white;
+        }
+        .task-list {
+            background: white;
+            border-radius: 20px;
+            padding: 20px;
+        }
+        .task-item {
+            background: #f8fafc;
+            border-radius: 12px;
+            padding: 12px;
+            margin-bottom: 10px;
+            border-left: 4px solid #1F4E79;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .priority-badge {
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: #64748b;
+        }
+    </style>
+</head>
+<body>
+<div class="app">
+    <div class="sidebar" id="sidebar"></div>
+    <div class="main-content">
+        <div class="top-bar">
+            <div><i class="fas fa-calendar-alt"></i> <span>Kalender Tugas</span></div>
+            <div class="user-info">
+                <span id="userName"></span>
+                <div class="avatar" id="userAvatar"></div>
+                <a href="#" onclick="logout()" style="color: #64748b;"><i class="fas fa-sign-out-alt"></i></a>
+            </div>
+        </div>
+        <div id="scheduleContent">Memuat...</div>
+    </div>
+    <div class="mobile-bottom-nav" id="mobileNav"></div>
+</div>
+<script src="js/api_helper.js"></script>
+<script>
+    requireAuth();
+    const user = getUser();
+    if (user.role !== 'mahasiswa') {
+        alert('Hanya untuk mahasiswa');
+        window.location.href = 'dashboard.html';
+    }
+    document.getElementById('userName').innerText = user.nama;
+    document.getElementById('userAvatar').innerText = user.nama.charAt(0).toUpperCase();
+
+    let currentDate = new Date();
+    let allTasks = [];
+
+    function buildNavigation() {
+        const sidebar = document.getElementById('sidebar');
+        const mobile = document.getElementById('mobileNav');
+        const navHTML = `
+            <h3><i class="fas fa-book"></i> Taskora</h3>
+            <nav>
+                <a href="dashboard.html"><i class="fas fa-home"></i> Dashboard</a>
+                <a href="tugas.html"><i class="fas fa-tasks"></i> Tugas</a>
+                <a href="schedule.html" class="active"><i class="fas fa-calendar-alt"></i> Schedule</a>
+                <a href="notifikasi.html"><i class="fas fa-bell"></i> Notifikasi</a>
+                <a href="matkul_saya.html"><i class="fas fa-book"></i> Matkul Saya</a>
+                <a href="profil.html"><i class="fas fa-user"></i> Profil</a>
+            </nav>
+        `;
+        sidebar.innerHTML = navHTML;
+        mobile.innerHTML = navHTML;
+    }
+
+    async function loadTasks() {
+        allTasks = await getTugas(user.id_user);
+        renderCalendar();
+    }
+
+    function renderCalendar() {
+        const year = currentDate.getFullYear();
+        const month = currentDate.getMonth();
+        const firstDay = new Date(year, month, 1).getDay();
+        const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+        let calendarHTML = `
+            <div class="calendar-container">
+                <div class="calendar-header">
+                    <button onclick="prevMonth()"><i class="fas fa-chevron-left"></i></button>
+                    <h3>${currentDate.toLocaleString('id-ID', { month: 'long', year: 'numeric' })}</h3>
+                    <button onclick="nextMonth()"><i class="fas fa-chevron-right"></i></button>
+                </div>
+                <div class="calendar-grid">
+                    <div>Min</div><div>Sen</div><div>Sel</div><div>Rab</div><div>Kam</div><div>Jum</div><div>Sab</div>
+        `;
+        for (let i = 0; i < firstDay; i++) calendarHTML += `<div class="calendar-day"></div>`;
+        for (let d = 1; d <= daysInMonth; d++) {
+            const date = new Date(year, month, d);
+            const dateStr = date.toISOString().split('T')[0];
+            const tasksOnDay = allTasks.filter(t => {
+                const taskDate = new Date(t.deadline).toISOString().split('T')[0];
+                return taskDate === dateStr;
+            });
+            const isToday = date.toDateString() === new Date().toDateString();
+            calendarHTML += `<div class="calendar-day ${tasksOnDay.length ? 'has-tasks' : ''} ${isToday ? 'today' : ''}" onclick="showTasks('${dateStr}')">${d}</div>`;
+        }
+        calendarHTML += `</div></div><div id="taskList" class="task-list"><div class="empty-state">📅 Klik tanggal untuk melihat tugas</div></div>`;
+        document.getElementById('scheduleContent').innerHTML = calendarHTML;
+    }
+
+    window.showTasks = function(dateStr) {
+        const tasks = allTasks.filter(t => {
+            const taskDate = new Date(t.deadline).toISOString().split('T')[0];
+            return taskDate === dateStr;
+        });
+        const container = document.getElementById('taskList');
+        if (tasks.length === 0) {
+            container.innerHTML = '<div class="empty-state">✨ Tidak ada tugas pada tanggal ini ✨</div>';
+            return;
+        }
+        let html = `<h4 style="margin-bottom: 16px;">📋 Tugas ${new Date(dateStr).toLocaleDateString('id-ID')}</h4>`;
+        tasks.forEach(t => {
+            html += `
+                <div class="task-item">
+                    <div><strong>${escapeHtml(t.nama_tugas)}</strong><br><small>${escapeHtml(t.nama_matkul)}</small></div>
+                    <div class="priority-badge priority-${t.prioritas}">${t.prioritas}</div>
+                </div>
+            `;
+        });
+        container.innerHTML = html;
+    };
+
+    window.prevMonth = function() { currentDate.setMonth(currentDate.getMonth() - 1); renderCalendar(); };
+    window.nextMonth = function() { currentDate.setMonth(currentDate.getMonth() + 1); renderCalendar(); };
+    function escapeHtml(str) {
+        if (!str) return '';
+        return str.replace(/[&<>]/g, m => m === '&' ? '&amp;' : (m === '<' ? '&lt;' : '&gt;'));
+    }
+
+    buildNavigation();
+    loadTasks();
+</script>
+</body>
+</html>

@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#1C2E4A">
+    <title>Kelola Pengguna - Taskora</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        /* ========== STYLE KHUSUS ADMIN USERS ========== */
+        .admin-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 32px;
+            flex-wrap: wrap;
+            gap: 16px;
+        }
+        .admin-header h2 {
+            font-size: 28px;
+            color: var(--deep-navy);
+        }
+        .add-button {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 12px 24px;
+            background: linear-gradient(135deg, var(--midnight-blue) 0%, var(--dusty-blue) 100%);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            font-weight: 600;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            transition: all 0.2s ease;
+        }
+        .add-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(0,0,0,0.15);
+        }
+        .search-box {
+            margin-bottom: 20px;
+            position: relative;
+        }
+        .search-box input {
+            width: 100%;
+            padding: 12px 16px 12px 40px;
+            border: 2px solid var(--ivory);
+            border-radius: 12px;
+            font-size: 14px;
+            transition: 0.2s;
+        }
+        .search-box input:focus {
+            border-color: var(--midnight-blue);
+            outline: none;
+        }
+        .search-box i {
+            position: absolute;
+            left: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--dusty-blue);
+        }
+        .table-wrapper {
+            background: white;
+            border-radius: 16px;
+            padding: 20px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+            overflow-x: auto;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 700px;
+        }
+        thead th {
+            text-align: left;
+            padding: 16px;
+            border-bottom: 2px solid var(--ivory);
+            font-weight: 700;
+            color: var(--midnight-blue);
+            font-size: 13px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            background: #f9fafb;
+        }
+        tbody td {
+            padding: 16px;
+            border-bottom: 1px solid var(--ivory);
+            font-size: 14px;
+            color: #1e293b;
+            vertical-align: middle;
+        }
+        tbody tr:hover {
+            background: #f8fafc;
+        }
+        .role-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        .role-mahasiswa { background: #e0f2fe; color: #0369a1; }
+        .role-dosen { background: #dcfce7; color: #166534; }
+        .role-admin { background: #fee2e2; color: #b91c1c; }
+        .action-buttons {
+            display: flex;
+            gap: 8px;
+        }
+        .action-btn {
+            padding: 6px 12px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 500;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .btn-edit {
+            background: #fff3e3;
+            color: #b45309;
+        }
+        .btn-edit:hover {
+            background: #b45309;
+            color: white;
+        }
+        .btn-delete {
+            background: #fee2e2;
+            color: #b91c1c;
+        }
+        .btn-delete:hover {
+            background: #b91c1c;
+            color: white;
+        }
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: rgba(0,0,0,0.5);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+        .modal-content {
+            background: white;
+            width: 90%;
+            max-width: 500px;
+            border-radius: 20px;
+            padding: 24px;
+            box-shadow: 0 20px 35px -10px rgba(0,0,0,0.2);
+        }
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        .modal-header h3 {
+            font-size: 20px;
+            margin: 0;
+        }
+        .close-modal {
+            background: none;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            color: #6c757d;
+        }
+        .form-group {
+            margin-bottom: 16px;
+        }
+        .form-group label {
+            display: block;
+            margin-bottom: 6px;
+            font-weight: 600;
+            color: #1e293b;
+        }
+        .form-group input, .form-group select {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            font-size: 14px;
+        }
+        .form-group input:focus, .form-group select:focus {
+            outline: none;
+            border-color: #1F4E79;
+            box-shadow: 0 0 0 2px rgba(31,78,121,0.1);
+        }
+        .btn-primary {
+            background: #1F4E79;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 30px;
+            cursor: pointer;
+            font-weight: 600;
+            width: 100%;
+            transition: 0.2s;
+        }
+        .btn-primary:hover {
+            background: #0f3a5a;
+        }
+        @media (max-width: 768px) {
+            .admin-header {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+            .action-buttons {
+                flex-direction: column;
+                gap: 6px;
+            }
+            .action-btn {
+                width: 100%;
+                justify-content: center;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="app">
+    <div class="sidebar" id="sidebar">
+        <h3><i class="fas fa-book"></i> Taskora</h3>
+        <nav id="sidebarNav"></nav>
+    </div>
+    <div class="main-content">
+        <div class="top-bar">
+            <div><i class="fas fa-calendar-alt"></i> <span>Semester Genap 2025/2026</span></div>
+            <div class="user-info">
+                <span id="userName">User</span>
+                <div class="avatar" id="userAvatar">U</div>
+                <a href="#" onclick="logout()" style="color: #64748b; text-decoration: none;">
+                    <i class="fas fa-sign-out-alt"></i>
+                </a>
+            </div>
+        </div>
+        <div class="admin-header">
+            <h2><i class="fas fa-users-cog"></i> Kelola Pengguna</h2>
+            <button class="add-button" onclick="openAddModal()">
+                <i class="fas fa-plus"></i> Tambah Pengguna
+            </button>
+        </div>
+        <div class="search-box">
+            <i class="fas fa-search"></i>
+            <input type="text" id="searchInput" placeholder="Cari pengguna...">
+        </div>
+        <div class="table-wrapper">
+            <table id="userTable">
+                <thead>
+                    <tr>
+                        <th>Nama</th>
+                        <th>Email</th>
+                        <th>NIM/NIP</th>
+                        <th>Role</th>
+                        <th>Aksi</th>
+                    </tr>
+                </thead>
+                <tbody id="userList">
+                    <tr><td colspan="5" style="text-align:center;">Memuat data...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <div class="mobile-bottom-nav" id="mobileNav"></div>
+</div>
+
+<!-- Modal Tambah/Edit -->
+<div id="userModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3 id="modalTitle">Tambah Pengguna</h3>
+            <button class="close-modal" onclick="closeModal()">&times;</button>
+        </div>
+        <form id="userForm">
+            <input type="hidden" id="userId">
+            <div class="form-group">
+                <label>Nama Lengkap *</label>
+                <input type="text" id="nama" required>
+            </div>
+            <div class="form-group">
+                <label>Email *</label>
+                <input type="email" id="email" required>
+            </div>
+            <div class="form-group">
+                <label>Password</label>
+                <input type="password" id="password" placeholder="Kosongkan jika tidak diubah">
+                <small style="color:#64748b;">Isi untuk pengguna baru atau ganti password</small>
+            </div>
+            <div class="form-group">
+                <label>NIM / NIP</label>
+                <input type="text" id="nim_nip" placeholder="Nomor induk mahasiswa atau dosen">
+            </div>
+            <div class="form-group">
+                <label>Role</label>
+                <select id="role">
+                    <option value="mahasiswa">Mahasiswa</option>
+                    <option value="dosen">Dosen</option>
+                    <option value="admin">Admin</option>
+                </select>
+            </div>
+            <button type="submit" class="btn-primary">Simpan</button>
+        </form>
+    </div>
+</div>
+
+<script src="js/api_helper.js"></script>
+<script>
+    // ========== AUTENTIKASI ==========
+    requireAuth();
+    const user = getUser();
+    if (!user || user.role !== 'admin') {
+        alert('Akses ditolak');
+        window.location.href = 'dashboard.html';
+    }
+
+    let allUsers = [];
+
+    // ========== SIDEBAR & NAVIGASI ==========
+    function buildNavigation() {
+        const sidebar = document.getElementById('sidebarNav');
+        const mobileNav = document.getElementById('mobileNav');
+        const navHTML = `
+            <a href="dashboard.html"><i class="fas fa-home"></i> Dashboard</a>
+            <a href="admin_users.html" class="active"><i class="fas fa-users-cog"></i> Kelola Pengguna</a>
+            <a href="admin_matkul.html"><i class="fas fa-book"></i> Kelola Matkul</a>
+            <a href="admin_pengampu.html"><i class="fas fa-chalkboard-user"></i> Kelola Pengampu</a>
+        `;
+        sidebar.innerHTML = navHTML;
+        mobileNav.innerHTML = navHTML;
+    }
+
+    function updateUserInfo() {
+        const initial = user.nama.charAt(0).toUpperCase();
+        document.getElementById('userAvatar').textContent = initial;
+        document.getElementById('userName').textContent = user.nama;
+    }
+
+    // ========== CRUD PENGGUNA ==========
+    async function loadUsers() {
+        try {
+            const response = await fetch(API_BASE + 'admin/users.php');
+            allUsers = await response.json();
+            renderUsers();
+        } catch (error) {
+            console.error('Error loading users:', error);
+            document.getElementById('userList').innerHTML = '<tr><td colspan="5">Gagal memuat数据</td></tr>';
+        }
+    }
+
+    function renderUsers() {
+        const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+        const filtered = allUsers.filter(u => u.nama.toLowerCase().includes(searchTerm) || u.email.toLowerCase().includes(searchTerm));
+        const tbody = document.getElementById('userList');
+        if (filtered.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="5">Tidak ada pengguna</td></tr>';
+            return;
+        }
+        let html = '';
+        filtered.forEach(u => {
+            html += `
+                <tr>
+                    <td>${escapeHtml(u.nama)}</td>
+                    <td>${escapeHtml(u.email)}</td>
+                    <td>${u.nim_nip ? escapeHtml(u.nim_nip) : '-'}</td>
+                    <td><span class="role-badge role-${u.role}">${u.role}</span></td>
+                    <td>
+                        <div class="action-buttons">
+                            <button class="action-btn btn-edit" onclick="editUser(${u.id_user})"><i class="fas fa-edit"></i> Edit</button>
+                            <button class="action-btn btn-delete" onclick="deleteUser(${u.id_user})"><i class="fas fa-trash"></i> Hapus</button>
+                        </div>
+                    </td>
+                </tr>
+            `;
+        });
+        tbody.innerHTML = html;
+    }
+
+    function escapeHtml(str) {
+        if (!str) return '';
+        return str.replace(/[&<>]/g, function(m) {
+            if (m === '&') return '&amp;';
+            if (m === '<') return '&lt;';
+            if (m === '>') return '&gt;';
+            return m;
+        });
+    }
+
+    function openAddModal() {
+        document.getElementById('modalTitle').innerText = 'Tambah Pengguna';
+        document.getElementById('userForm').reset();
+        document.getElementById('userId').value = '';
+        document.getElementById('password').required = true;
+        document.getElementById('userModal').style.display = 'flex';
+    }
+
+    function closeModal() {
+        document.getElementById('userModal').style.display = 'none';
+    }
+
+    function editUser(id) {
+        const u = allUsers.find(u => u.id_user == id);
+        if (!u) return;
+        document.getElementById('modalTitle').innerText = 'Edit Pengguna';
+        document.getElementById('userId').value = u.id_user;
+        document.getElementById('nama').value = u.nama;
+        document.getElementById('email').value = u.email;
+        document.getElementById('nim_nip').value = u.nim_nip || '';
+        document.getElementById('role').value = u.role;
+        document.getElementById('password').required = false;
+        document.getElementById('password').placeholder = 'Kosongkan jika tidak diubah';
+        document.getElementById('userModal').style.display = 'flex';
+    }
+
+    async function deleteUser(id) {
+        if (!confirm('Yakin ingin menghapus pengguna ini?')) return;
+        try {
+            const response = await fetch(API_BASE + 'admin/user_delete.php', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ id_user: id })
+            });
+            const data = await response.json();
+            if (data.success) {
+                alert('Pengguna berhasil dihapus');
+                loadUsers();
+            } else {
+                alert('Gagal menghapus pengguna');
+            }
+        } catch (error) {
+            alert('Error: ' + error.message);
+        }
+    }
+
+    // ========== FORM SUBMIT (ADD/EDIT) ==========
+    document.getElementById('userForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const id = document.getElementById('userId').value;
+        const nama = document.getElementById('nama').value.trim();
+        const email = document.getElementById('email').value.trim();
+        const nim_nip = document.getElementById('nim_nip').value.trim();
+        const role = document.getElementById('role').value;
+        const password = document.getElementById('password').value;
+
+        const payload = { nama, email, nim_nip, role };
+        if (password) payload.password = password;
+        if (id) payload.id_user = id;
+
+        const endpoint = id ? 'admin/user_edit.php' : 'admin/user_add.php';
+        try {
+            const response = await fetch(API_BASE + endpoint, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            const data = await response.json();
+            if (data.success) {
+                alert(id ? 'Pengguna berhasil diupdate' : 'Pengguna berhasil ditambahkan');
+                closeModal();
+                loadUsers();
+            } else {
+                alert(data.message || 'Gagal menyimpan pengguna');
+            }
+        } catch (error) {
+            alert('Error: ' + error.message);
+        }
+    });
+
+    // ========== SEARCH ==========
+    document.getElementById('searchInput').addEventListener('input', renderUsers);
+
+    // ========== INIT ==========
+    buildNavigation();
+    updateUserInfo();
+    loadUsers();
+</script>
+</body>
+</html>

@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Broadcast Tugas - Taskora</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        .form-container {
+            max-width: 700px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 24px;
+            padding: 24px;
+            margin-bottom: 24px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.05);
+        }
+        .form-group { margin-bottom: 20px; }
+        .form-group label { display: block; font-weight: 600; margin-bottom: 6px; }
+        .form-group input, .form-group select, .form-group textarea {
+            width: 100%; padding: 10px 14px; border: 1px solid #e2e8f0; border-radius: 12px; font-size: 14px;
+        }
+        .btn-primary { background: #1F4E79; color: white; padding: 10px 24px; border: none; border-radius: 30px; cursor: pointer; font-weight: 600; }
+        .btn-danger { background: #fee2e2; color: #b91c1c; padding: 4px 10px; border: none; border-radius: 20px; cursor: pointer; font-size: 12px; }
+        .btn-danger:hover { background: #b91c1c; color: white; }
+        .btn-sm { padding: 4px 10px; border-radius: 20px; font-size: 12px; border: none; cursor: pointer; }
+        .message { margin-top: 16px; padding: 12px; border-radius: 12px; display: none; }
+        .message.success { background: #dcfce7; color: #166534; display: block; }
+        .message.error { background: #fee2e2; color: #b91c1c; display: block; }
+        .task-item {
+            padding: 12px;
+            border-bottom: 1px solid #e2e8f0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .task-item:last-child { border-bottom: none; }
+        .task-item .task-title { font-weight: 600; color: #1F4E79; }
+        .task-item .task-meta { font-size: 13px; color: #64748b; }
+        .task-actions { display: flex; gap: 8px; }
+    </style>
+</head>
+<body>
+<div class="app">
+    <div class="sidebar" id="sidebar"></div>
+    <div class="main-content">
+        <div class="top-bar">
+            <div><i class="fas fa-calendar-alt"></i> <span>Broadcast Tugas</span></div>
+            <div class="user-info">
+                <span id="userName"></span>
+                <div class="avatar" id="userAvatar"></div>
+                <a href="#" onclick="logout()" style="color: #64748b;"><i class="fas fa-sign-out-alt"></i></a>
+            </div>
+        </div>
+
+        <!-- Form Broadcast -->
+        <div class="form-container">
+            <h2><i class="fas fa-paper-plane"></i> Kirim Tugas ke Mahasiswa</h2>
+            <form id="broadcastForm">
+                <div class="form-group">
+                    <label>Pilih Mata Kuliah</label>
+                    <select id="matkulSelect" required>
+                        <option value="">-- Pilih --</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Nama Tugas</label>
+                    <input type="text" id="nama_tugas" required>
+                </div>
+                <div class="form-group">
+                    <label>Deskripsi</label>
+                    <textarea id="deskripsi" rows="3"></textarea>
+                </div>
+                <div class="form-group">
+                    <label>Deadline</label>
+                    <input type="datetime-local" id="deadline" required>
+                </div>
+                <div class="form-group">
+                    <label>Prioritas</label>
+                    <select id="prioritas">
+                        <option value="rendah">Rendah</option>
+                        <option value="sedang" selected>Sedang</option>
+                        <option value="tinggi">Tinggi</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn-primary">Kirim Tugas</button>
+                <div id="message" class="message"></div>
+            </form>
+        </div>
+
+        <!-- Daftar Tugas yang Telah Diberikan -->
+        <div class="form-container">
+            <h3><i class="fas fa-list"></i> Tugas yang Telah Diberikan</h3>
+            <div id="daftarTugasDosen">Memuat...</div>
+        </div>
+    </div>
+    <div class="mobile-bottom-nav" id="mobileNav"></div>
+</div>
+
+<script src="js/api_helper.js"></script>
+<script>
+    requireAuth();
+    const user = getUser();
+    if (user.role !== 'dosen') {
+        alert('Hanya untuk dosen');
+        window.location.href = 'dashboard.html';
+    }
+    document.getElementById('userName').innerText = user.nama;
+    document.getElementById('userAvatar').innerText = user.nama.charAt(0).toUpperCase();
+
+    let matkulList = [];
+
+    async function loadMatkul() {
+        matkulList = await getMatkulDosen(user.id_user);
+        const select = document.getElementById('matkulSelect');
+        select.innerHTML = '<option value="">-- Pilih Mata Kuliah --</option>';
+        matkulList.forEach(m => {
+            select.innerHTML += `<option value="${m.id_matkul}">${m.nama_matkul} (${m.kode_matkul})</option>`;
+        });
+    }
+
+    // ========== FUNGSI HAPUS TUGAS ==========
+    window.hapusTugasDosen = async (id_tugas) => {
+        if (!confirm('Yakin ingin menghapus tugas ini?')) return;
+        try {
+            const result = await deleteTugas(id_tugas, user.id_user);
+            if (result.success) {
+                alert('✅ Tugas berhasil dihapus');
+                loadTugasDosen(); // refresh daftar
+            } else {
+                alert('❌ Gagal menghapus tugas: ' + (result.message || 'unknown error'));
+            }
+        } catch (err) {
+            alert('❌ Error: ' + err.message);
+        }
+    };
+
+    // ========== LOAD TUGAS YANG TELAH DIBERIKAN ==========
+    async function loadTugasDosen() {
+        const container = document.getElementById('daftarTugasDosen');
+        try {
+            let allTugas = [];
+            for (const m of matkulList) {
+                const tugas = await getTugasPerMatkul(m.id_matkul);
+                if (tugas && tugas.length > 0) {
+                    tugas.forEach(t => {
+                        t.nama_matkul = m.nama_matkul;
+                        t.kode_matkul = m.kode_matkul;
+                    });
+                    allTugas = allTugas.concat(tugas);
+                }
+            }
+            if (allTugas.length === 0) {
+                container.innerHTML = '<p>Belum ada tugas yang diberikan.</p>';
+                return;
+            }
+            let html = '';
+            allTugas.sort((a,b) => new Date(a.deadline) - new Date(b.deadline));
+            allTugas.forEach(t => {
+                const statusLabel = t.status === 'selesai' ? '✅ Selesai' : (t.status === 'proses' ? '⏳ Proses' : '⏰ Belum');
+                html += `
+                    <div class="task-item">
+                        <div>
+                            <div class="task-title">${escapeHtml(t.nama_tugas)}</div>
+                            <div class="task-meta">${escapeHtml(t.nama_matkul)} (${t.kode_matkul}) · Deadline: ${new Date(t.deadline).toLocaleString()}</div>
+                            <div class="task-meta">Mahasiswa: ${escapeHtml(t.mahasiswa)} · Status: ${statusLabel}</div>
+                        </div>
+                        <div class="task-actions">
+                            <button class="btn-sm btn-danger" onclick="hapusTugasDosen(${t.id_tugas})">
+                                <i class="fas fa-trash"></i> Hapus
+                            </button>
+                        </div>
+                    </div>
+                `;
+            });
+            container.innerHTML = html;
+        } catch (err) {
+            container.innerHTML = '<p>Gagal memuat data: ' + err.message + '</p>';
+            console.error(err);
+        }
+    }
+
+    // ========== SUBMIT BROADCAST ==========
+    document.getElementById('broadcastForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const id_matkul = document.getElementById('matkulSelect').value;
+        const nama_tugas = document.getElementById('nama_tugas').value.trim();
+        const deskripsi = document.getElementById('deskripsi').value.trim();
+        const deadline = document.getElementById('deadline').value;
+        const prioritas = document.getElementById('prioritas').value;
+        const msgDiv = document.getElementById('message');
+        msgDiv.className = 'message';
+        msgDiv.style.display = 'none';
+
+        if (!id_matkul || !nama_tugas || !deadline) {
+            msgDiv.className = 'message error';
+            msgDiv.style.display = 'block';
+            msgDiv.innerText = 'Harap lengkapi semua field.';
+            return;
+        }
+
+        try {
+            const result = await callAPI('broadcast_tugas.php', 'POST', {
+                id_dosen: user.id_user,
+                id_matkul: id_matkul,
+                nama_tugas: nama_tugas,
+                deskripsi: deskripsi,
+                deadline: deadline,
+                prioritas: prioritas
+            });
+            if (result.success) {
+                msgDiv.className = 'message success';
+                msgDiv.style.display = 'block';
+                msgDiv.innerText = result.message || 'Tugas berhasil dikirim!';
+                document.getElementById('broadcastForm').reset();
+                loadTugasDosen();
+            } else {
+                msgDiv.className = 'message error';
+                msgDiv.style.display = 'block';
+                msgDiv.innerText = result.message || 'Gagal mengirim.';
+            }
+        } catch (err) {
+            msgDiv.className = 'message error';
+            msgDiv.style.display = 'block';
+            msgDiv.innerText = 'Error: ' + err.message;
+            console.error(err);
+        }
+    });
+
+    // ========== SIDEBAR ==========
+    function buildNavigation() {
+        const sidebar = document.getElementById('sidebar');
+        const mobile = document.getElementById('mobileNav');
+        const navHTML = `
+            <h3><i class="fas fa-book"></i> Taskora</h3>
+            <nav>
+                <a href="dashboard.html"><i class="fas fa-home"></i> Dashboard</a>
+                <a href="broadcast.html" class="active"><i class="fas fa-paper-plane"></i> Broadcast Tugas</a>
+                <a href="profil.html"><i class="fas fa-user"></i> Profil</a>
+            </nav>
+        `;
+        sidebar.innerHTML = navHTML;
+        mobile.innerHTML = navHTML;
+    }
+
+    function escapeHtml(str) {
+        if (!str) return '';
+        return str.replace(/[&<>]/g, m => m === '&' ? '&amp;' : (m === '<' ? '&lt;' : '&gt;'));
+    }
+
+    buildNavigation();
+    (async function init() {
+        await loadMatkul();
+        await loadTugasDosen();
+    })();
+</script>
+</body>
+</html>

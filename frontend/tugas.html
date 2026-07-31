@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#1C2E4A">
+    <title>Daftar Tugas - Taskora</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        .filter-bar {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 24px;
+            flex-wrap: wrap;
+            align-items: center;
+            background: white;
+            padding: 16px;
+            border-radius: 16px;
+        }
+        .filter-bar input, .filter-bar select {
+            padding: 8px 12px;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            font-size: 14px;
+            min-width: 150px;
+        }
+        .task-table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+            border-radius: 16px;
+            overflow: hidden;
+        }
+        .task-table th, .task-table td {
+            padding: 12px 16px;
+            text-align: left;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        .task-table th {
+            background: #f8fafc;
+            font-weight: 600;
+            color: #1F4E79;
+        }
+        .task-table tr:hover {
+            background: #f9fafb;
+        }
+        .badge {
+            padding: 4px 10px;
+            border-radius: 30px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+        .badge-selesai { background: #dcfce7; color: #166534; }
+        .badge-proses { background: #fff3e3; color: #b45309; }
+        .badge-belum { background: #fee2e2; color: #b91c1c; }
+        .btn-sm {
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            border: none;
+            cursor: pointer;
+        }
+        .btn-view { background: #e0f2fe; color: #0369a1; }
+        .btn-edit { background: #fff3e3; color: #b45309; }
+
+        /* Modal Detail */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: rgba(0,0,0,0.5);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+        .modal-content {
+            background: white;
+            width: 90%;
+            max-width: 550px;
+            border-radius: 20px;
+            padding: 24px;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+            border-bottom: 1px solid #e2e8f0;
+            padding-bottom: 12px;
+        }
+        .modal-header h3 {
+            margin: 0;
+            font-size: 20px;
+            color: #1F4E79;
+        }
+        .close-modal {
+            background: none;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            color: #94a3b8;
+        }
+        .detail-item {
+            margin-bottom: 12px;
+        }
+        .detail-item label {
+            font-weight: 600;
+            font-size: 13px;
+            color: #475569;
+            display: block;
+            margin-bottom: 2px;
+        }
+        .detail-item .value {
+            font-size: 15px;
+            color: #1e293b;
+        }
+    </style>
+</head>
+<body>
+<div class="app">
+    <!-- Sidebar -->
+    <div class="sidebar" id="sidebar"></div>
+
+    <!-- Main Content -->
+    <div class="main-content">
+        <div class="top-bar">
+            <div><i class="fas fa-calendar-alt"></i> <span>Daftar Tugas</span></div>
+            <div class="user-info">
+                <span id="userName"></span>
+                <div class="avatar" id="userAvatar"></div>
+                <a href="#" onclick="logout()" style="color: #64748b;"><i class="fas fa-sign-out-alt"></i></a>
+            </div>
+        </div>
+
+        <!-- Filter Bar -->
+        <div class="filter-bar">
+            <input type="text" id="searchInput" placeholder="🔍 Cari tugas...">
+            <select id="filterMatkul"></select>
+            <select id="filterStatus">
+                <option value="">Semua Status</option>
+                <option value="belum_selesai">Belum</option>
+                <option value="proses">Proses</option>
+                <option value="selesai">Selesai</option>
+            </select>
+            <button id="filterBtn" class="btn-primary" style="padding: 6px 16px;">Filter</button>
+            <a href="form_tugas.html" class="btn-primary" style="text-decoration: none; padding: 6px 16px;">+ Tugas Baru</a>
+        </div>
+
+        <!-- Tabel -->
+        <div class="table-wrapper" style="overflow-x: auto;">
+            <table class="task-table">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Nama Tugas</th>
+                        <th>Mata Kuliah</th>
+                        <th>Deadline</th>
+                        <th>Status</th>
+                        <th>Aksi</th>
+                    </tr>
+                </thead>
+                <tbody id="tugasBody">
+                    <tr><td colspan="6" style="text-align:center;">Memuat data...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Mobile Bottom Nav -->
+    <div class="mobile-bottom-nav" id="mobileNav"></div>
+</div>
+
+<!-- Modal Detail Tugas -->
+<div id="detailModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3 id="detailTitle">Detail Tugas</h3>
+            <button class="close-modal" onclick="closeDetailModal()">&times;</button>
+        </div>
+        <div id="detailBody"></div>
+    </div>
+</div>
+
+<script src="js/api_helper.js"></script>
+<script>
+    // ========== AUTENTIKASI ==========
+    requireAuth();
+    const user = getUser();
+    if (user.role !== 'mahasiswa') {
+        alert('Hanya untuk mahasiswa');
+        window.location.href = 'dashboard.html';
+    }
+    document.getElementById('userName').innerText = user.nama;
+    document.getElementById('userAvatar').innerText = user.nama.charAt(0).toUpperCase();
+
+    let allTugas = [];
+    let matkulList = [];
+
+    // ========== FUNGSI LOAD DATA ==========
+    async function loadMatkul() {
+        matkulList = await getMatkul();
+        const select = document.getElementById('filterMatkul');
+        select.innerHTML = '<option value="">Semua Matkul</option>';
+        matkulList.forEach(m => {
+            select.innerHTML += `<option value="${m.id_matkul}">${m.nama_matkul}</option>`;
+        });
+    }
+
+    async function loadTugas() {
+        allTugas = await getTugas(user.id_user);
+        renderTugas();
+    }
+
+    // ========== RENDER TABEL ==========
+    function renderTugas() {
+        const search = document.getElementById('searchInput').value.toLowerCase();
+        const matkulId = document.getElementById('filterMatkul').value;
+        const statusVal = document.getElementById('filterStatus').value;
+
+        let filtered = allTugas;
+        if (search) filtered = filtered.filter(t => t.nama_tugas.toLowerCase().includes(search));
+        if (matkulId) filtered = filtered.filter(t => t.id_matkul == matkulId);
+        if (statusVal) filtered = filtered.filter(t => t.status === statusVal);
+
+        const tbody = document.getElementById('tugasBody');
+        if (filtered.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="6">Tidak ada tugas</td></tr>';
+            return;
+        }
+        let html = '';
+        filtered.forEach((t, index) => {
+            const statusMap = {
+                'selesai': { label: 'Selesai', class: 'badge-selesai' },
+                'proses': { label: 'Proses', class: 'badge-proses' },
+                'belum_selesai': { label: 'Belum', class: 'badge-belum' }
+            };
+            const st = statusMap[t.status] || statusMap['belum_selesai'];
+            html += `
+                <tr>
+                    <td>${index + 1}</td>
+                    <td><strong>${escapeHtml(t.nama_tugas)}</strong></td>
+                    <td>${escapeHtml(t.nama_matkul)}</td>
+                    <td>${new Date(t.deadline).toLocaleString()}</td>
+                    <td>
+                        <select class="status-dropdown" data-id="${t.id_tugas}" style="padding:4px 8px; border-radius:8px; border:1px solid #ccc;">
+                            <option value="belum_selesai" ${t.status === 'belum_selesai' ? 'selected' : ''}>Belum</option>
+                            <option value="proses" ${t.status === 'proses' ? 'selected' : ''}>Proses</option>
+                            <option value="selesai" ${t.status === 'selesai' ? 'selected' : ''}>Selesai</option>
+                        </select>
+                    </td>
+                    <td>
+                        <button class="btn-sm btn-view" onclick="lihatTugas(${t.id_tugas})"><i class="fas fa-eye"></i> Lihat</button>
+                        <button class="btn-sm btn-edit" onclick="editTugas(${t.id_tugas})"><i class="fas fa-edit"></i> Edit</button>
+                    </td>
+                </tr>
+            `;
+        });
+        tbody.innerHTML = html;
+
+        // Event listener untuk dropdown status
+        document.querySelectorAll('.status-dropdown').forEach(select => {
+            select.addEventListener('change', async function() {
+                const id = this.dataset.id;
+                const newStatus = this.value;
+                await updateStatusTugas(id, newStatus);
+            });
+        });
+    }
+
+    // ========== UPDATE STATUS ==========
+    async function updateStatusTugas(id, statusBaru) {
+        try {
+            const tugas = await getTugasDetail(id, user.id_user);
+            if (!tugas || tugas.error) {
+                alert('Gagal memuat data tugas');
+                return;
+            }
+            const result = await updateTugas({
+                id_tugas: id,
+                user_id: user.id_user,
+                id_matkul: tugas.id_matkul,
+                nama_tugas: tugas.nama_tugas,
+                deskripsi: tugas.deskripsi || '',
+                deadline: tugas.deadline,
+                prioritas: tugas.prioritas,
+                status: statusBaru
+            });
+            if (result && result.success) {
+                await loadTugas();
+            } else {
+                alert('Gagal mengubah status: ' + (result?.message || 'unknown error'));
+                await loadTugas();
+            }
+        } catch (err) {
+            console.error(err);
+            alert('Error: ' + err.message);
+            await loadTugas();
+        }
+    }
+
+    // ========== TOMBOL AKSI ==========
+    window.lihatTugas = async (id) => {
+        try {
+            const tugas = await getTugasDetail(id, user.id_user);
+            if (!tugas || tugas.error) {
+                alert('Tugas tidak ditemukan');
+                return;
+            }
+            const statusMap = {
+                'selesai': 'Selesai',
+                'proses': 'Proses',
+                'belum_selesai': 'Belum'
+            };
+            const statusLabel = statusMap[tugas.status] || 'Belum';
+            const prioritasLabel = tugas.prioritas.charAt(0).toUpperCase() + tugas.prioritas.slice(1);
+
+            document.getElementById('detailTitle').innerText = `Detail: ${escapeHtml(tugas.nama_tugas)}`;
+            document.getElementById('detailBody').innerHTML = `
+                <div class="detail-item">
+                    <label>Nama Tugas</label>
+                    <div class="value">${escapeHtml(tugas.nama_tugas)}</div>
+                </div>
+                <div class="detail-item">
+                    <label>Mata Kuliah</label>
+                    <div class="value">${escapeHtml(tugas.nama_matkul || 'Belum ditentukan')}</div>
+                </div>
+                <div class="detail-item">
+                    <label>Deskripsi</label>
+                    <div class="value">${escapeHtml(tugas.deskripsi) || '<i>Tidak ada deskripsi</i>'}</div>
+                </div>
+                <div class="detail-item">
+                    <label>Deadline</label>
+                    <div class="value">${new Date(tugas.deadline).toLocaleString()}</div>
+                </div>
+                <div class="detail-item">
+                    <label>Prioritas</label>
+                    <div class="value"><span class="badge badge-${tugas.prioritas}">${prioritasLabel}</span></div>
+                </div>
+                <div class="detail-item">
+                    <label>Status</label>
+                    <div class="value"><span class="badge badge-${tugas.status}">${statusLabel}</span></div>
+                </div>
+            `;
+            document.getElementById('detailModal').style.display = 'flex';
+        } catch (err) {
+            alert('Gagal memuat detail: ' + err.message);
+        }
+    };
+
+    window.editTugas = (id) => {
+        window.location.href = `form_tugas.html?id=${id}`;
+    };
+
+    window.closeDetailModal = function() {
+        document.getElementById('detailModal').style.display = 'none';
+    };
+    window.onclick = function(e) {
+        const modal = document.getElementById('detailModal');
+        if (e.target === modal) closeDetailModal();
+    };
+
+    // ========== FILTER EVENT ==========
+    document.getElementById('filterBtn').addEventListener('click', renderTugas);
+    document.getElementById('searchInput').addEventListener('input', renderTugas);
+    document.getElementById('filterMatkul').addEventListener('change', renderTugas);
+    document.getElementById('filterStatus').addEventListener('change', renderTugas);
+
+    // ========== SIDEBAR ==========
+    function buildNavigation() {
+        const sidebar = document.getElementById('sidebar');
+        const mobile = document.getElementById('mobileNav');
+        const navHTML = `
+            <h3><i class="fas fa-book"></i> Taskora</h3>
+            <nav>
+                <a href="dashboard.html"><i class="fas fa-home"></i> Dashboard</a>
+                <a href="tugas.html" class="active"><i class="fas fa-tasks"></i> Tugas</a>
+                <a href="schedule.html"><i class="fas fa-calendar-alt"></i> Schedule</a>
+                <a href="notifikasi.html"><i class="fas fa-bell"></i> Notifikasi</a>
+                <a href="matkul_saya.html"><i class="fas fa-book"></i> Matkul Saya</a>
+                <a href="profil.html"><i class="fas fa-user"></i> Profil</a>
+            </nav>
+        `;
+        sidebar.innerHTML = navHTML;
+        mobile.innerHTML = navHTML;
+    }
+
+    function escapeHtml(str) {
+        if (!str) return '';
+        return str.replace(/[&<>]/g, m => m === '&' ? '&amp;' : (m === '<' ? '&lt;' : '&gt;'));
+    }
+
+    // ========== INIT ==========
+    buildNavigation();
+    loadMatkul();
+    loadTugas();
+</script>
+</body>
+</html>

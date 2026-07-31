@@ -1,0 +1,498 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#1C2E4A">
+    <title>Daftar Akun - Taskora</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        .auth-wrapper {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, var(--midnight-blue) 0%, var(--deep-navy) 100%);
+            padding: 20px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .auth-wrapper::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            right: -50%;
+            width: 500px;
+            height: 500px;
+            background: radial-gradient(circle, rgba(255, 255, 255, 0.1) 0%, transparent 70%);
+            border-radius: 50%;
+        }
+
+        .auth-wrapper::after {
+            content: '';
+            position: absolute;
+            bottom: -50%;
+            left: -50%;
+            width: 500px;
+            height: 500px;
+            background: radial-gradient(circle, rgba(209, 207, 201, 0.05) 0%, transparent 70%);
+            border-radius: 50%;
+        }
+
+        .form-container {
+            position: relative;
+            z-index: 2;
+            width: 100%;
+            max-width: 500px;
+        }
+
+        .register-card {
+            background: var(--white);
+            border-radius: 24px;
+            padding: 48px 40px;
+            box-shadow: var(--shadow-lg);
+            animation: slideInUp 0.6s ease-out;
+        }
+
+        .register-card h1 {
+            text-align: center;
+            font-size: 28px;
+            margin-bottom: 8px;
+        }
+
+        .register-card .subtitle {
+            text-align: center;
+            color: var(--dusty-blue);
+            margin-bottom: 32px;
+            font-size: 14px;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+        }
+
+        .form-row.full {
+            grid-template-columns: 1fr;
+        }
+
+        .progress-indicator {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 24px;
+            justify-content: center;
+        }
+
+        .progress-step {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--ivory);
+            transition: var(--transition);
+        }
+
+        .progress-step.active {
+            background: var(--midnight-blue);
+            width: 24px;
+            border-radius: 4px;
+        }
+
+        .form-section {
+            display: none;
+        }
+
+        .form-section.active {
+            display: block;
+            animation: slideInUp 0.4s ease-out;
+        }
+
+        .password-strength {
+            margin-top: 6px;
+        }
+
+        .strength-bar {
+            height: 4px;
+            background: var(--ivory);
+            border-radius: 2px;
+            overflow: hidden;
+            margin-bottom: 4px;
+        }
+
+        .strength-indicator {
+            height: 100%;
+            width: 0%;
+            transition: width 0.3s ease;
+            border-radius: 2px;
+        }
+
+        .strength-text {
+            font-size: 12px;
+            color: var(--dusty-blue);
+        }
+
+        .strength-text.weak {
+            color: #C41E3A;
+        }
+
+        .strength-text.fair {
+            color: #B8860B;
+        }
+
+        .strength-text.good {
+            color: #2D5E2D;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 12px;
+            margin-top: 24px;
+        }
+
+        .btn-secondary {
+            flex: 1;
+        }
+
+        .btn-primary {
+            flex: 1;
+        }
+
+        .login-link {
+            text-align: center;
+            margin-top: 20px;
+            font-size: 14px;
+            color: var(--dusty-blue);
+        }
+
+        .login-link a {
+            color: var(--midnight-blue);
+            font-weight: 600;
+            text-decoration: none;
+        }
+
+        .login-link a:hover {
+            text-decoration: underline;
+        }
+
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin: 16px 0;
+            font-size: 13px;
+        }
+
+        .checkbox-group input[type="checkbox"] {
+            accent-color: var(--midnight-blue);
+            cursor: pointer;
+        }
+
+        @media (max-width: 480px) {
+            .register-card {
+                padding: 32px 24px;
+            }
+
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+
+            .form-row.full {
+                grid-template-columns: 1fr;
+            }
+
+            .button-group {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="auth-wrapper">
+    <div class="form-container">
+        <div class="register-card">
+            <h1>Buat Akun</h1>
+            <p class="subtitle">Daftar sekarang untuk mulai menggunakan Taskora</p>
+
+            <div class="progress-indicator">
+                <div class="progress-step active" id="step1-indicator"></div>
+                <div class="progress-step" id="step2-indicator"></div>
+                <div class="progress-step" id="step3-indicator"></div>
+            </div>
+
+            <div id="alertContainer"></div>
+
+            <form id="registerForm">
+                <!-- Step 1: Basic Info -->
+                <div class="form-section active" id="step1">
+                    <div class="input-group full">
+                        <label for="nama">Nama Lengkap *</label>
+                        <input type="text" id="nama" placeholder="Contoh: farah idariani" required>
+                    </div>
+
+                    <div class="input-group full">
+                        <label for="email">Email *</label>
+                        <input type="email" id="email" placeholder="nama@taskora.com" required>
+                    </div>
+
+                    <div class="input-group full">
+                        <label for="nim">NIM (Nomor Induk Mahasiswa) *</label>
+                        <input type="text" id="nim" placeholder="Contoh: 250170158" required>
+                    </div>
+
+                    <button type="button" class="btn-primary" onclick="nextStep(1)" style="margin-top: 24px;">
+                        Lanjutkan <i class="fas fa-arrow-right"></i>
+                    </button>
+                </div>
+
+                <!-- Step 2: Password -->
+                <div class="form-section" id="step2">
+                    <div class="input-group full">
+                        <label for="password">Password *</label>
+                        <div class="password-wrapper">
+                            <input type="password" id="password" placeholder="Minimal 8 karakter" required>
+                            <span class="toggle-password" onclick="togglePasswordVisibility('password')">
+                                <i class="fas fa-eye"></i>
+                            </span>
+                        </div>
+                        <div class="password-strength">
+                            <div class="strength-bar">
+                                <div class="strength-indicator" id="strengthBar"></div>
+                            </div>
+                            <div class="strength-text" id="strengthText">Kuat</div>
+                        </div>
+                    </div>
+
+                    <div class="input-group full">
+                        <label for="confirm_password">Konfirmasi Password *</label>
+                        <div class="password-wrapper">
+                            <input type="password" id="confirm_password" placeholder="Ulangi password" required>
+                            <span class="toggle-password" onclick="togglePasswordVisibility('confirm_password')">
+                                <i class="fas fa-eye"></i>
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="button-group">
+                        <button type="button" class="btn-secondary" onclick="prevStep(2)">
+                            <i class="fas fa-arrow-left"></i> Kembali
+                        </button>
+                        <button type="button" class="btn-primary" onclick="nextStep(2)">
+                            Lanjutkan <i class="fas fa-arrow-right"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Step 3: Confirmation -->
+                <div class="form-section" id="step3">
+                    <div class="input-group full">
+                        <h4>Ringkasan Data</h4>
+                        <div style="background: var(--light-bg); padding: 16px; border-radius: 12px; margin-top: 12px;">
+                            <p><strong>Nama:</strong> <span id="summaryNama"></span></p>
+                            <p style="margin-top: 8px;"><strong>Email:</strong> <span id="summaryEmail"></span></p>
+                            <p style="margin-top: 8px;"><strong>NIM:</strong> <span id="summaryNIM"></span></p>
+                        </div>
+                    </div>
+
+                    <div class="checkbox-group">
+                        <input type="checkbox" id="agreeTerms" required>
+                        <label for="agreeTerms" style="margin: 0;">
+                            Saya setuju dengan <a href="#" style="color: var(--midnight-blue);">Syarat & Ketentuan</a>
+                        </label>
+                    </div>
+
+                    <div class="checkbox-group">
+                        <input type="checkbox" id="agreePrivacy" required>
+                        <label for="agreePrivacy" style="margin: 0;">
+                            Saya setuju dengan <a href="#" style="color: var(--midnight-blue);">Kebijakan Privasi</a>
+                        </label>
+                    </div>
+
+                    <div class="button-group">
+                        <button type="button" class="btn-secondary" onclick="prevStep(3)">
+                            <i class="fas fa-arrow-left"></i> Kembali
+                        </button>
+                        <button type="submit" class="btn-primary">
+                            Daftar Sekarang <i class="fas fa-check"></i>
+                        </button>
+                    </div>
+                </div>
+            </form>
+
+            <div class="login-link">
+                Sudah punya akun? <a href="login.html">Masuk di sini</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const API_BASE = 'http://localhost/taskora/backend/api/';
+    let currentStep = 1;
+
+    // Check password strength
+    document.getElementById('password').addEventListener('input', function() {
+        const password = this.value;
+        const strengthBar = document.getElementById('strengthBar');
+        const strengthText = document.getElementById('strengthText');
+        
+        let strength = 0;
+        if (password.length >= 8) strength += 25;
+        if (password.length >= 12) strength += 25;
+        if (/[a-z]/.test(password) && /[A-Z]/.test(password)) strength += 25;
+        if (/[0-9]/.test(password) && /[!@#$%^&*]/.test(password)) strength += 25;
+        
+        strengthBar.style.width = strength + '%';
+        
+        if (strength < 50) {
+            strengthBar.style.background = '#C41E3A';
+            strengthText.textContent = 'Lemah';
+            strengthText.className = 'strength-text weak';
+        } else if (strength < 75) {
+            strengthBar.style.background = '#B8860B';
+            strengthText.textContent = 'Sedang';
+            strengthText.className = 'strength-text fair';
+        } else {
+            strengthBar.style.background = '#2D5E2D';
+            strengthText.textContent = 'Kuat';
+            strengthText.className = 'strength-text good';
+        }
+    });
+
+    // Toggle password visibility
+    function togglePasswordVisibility(fieldId) {
+        const field = document.getElementById(fieldId);
+        const icon = event.target.closest('.toggle-password').querySelector('i');
+        
+        if (field.type === 'password') {
+            field.type = 'text';
+            icon.classList.remove('fa-eye');
+            icon.classList.add('fa-eye-slash');
+        } else {
+            field.type = 'password';
+            icon.classList.remove('fa-eye-slash');
+            icon.classList.add('fa-eye');
+        }
+    }
+
+    // Show alert
+    function showAlert(message, type = 'error') {
+        const alertContainer = document.getElementById('alertContainer');
+        const alertEl = document.createElement('div');
+        alertEl.className = `alert alert-${type}`;
+        alertEl.innerHTML = `
+            <i class="fas fa-${type === 'error' ? 'exclamation-circle' : 'check-circle'}"></i>
+            <span>${message}</span>
+        `;
+        alertContainer.innerHTML = '';
+        alertContainer.appendChild(alertEl);
+    }
+
+    // Update progress indicator
+    function updateProgress(step) {
+        for (let i = 1; i <= 3; i++) {
+            const indicator = document.getElementById(`step${i}-indicator`);
+            if (i <= step) {
+                indicator.classList.add('active');
+            } else {
+                indicator.classList.remove('active');
+            }
+        }
+    }
+
+    // Next step
+    function nextStep(step) {
+        if (step === 1) {
+            const nama = document.getElementById('nama').value.trim();
+            const email = document.getElementById('email').value.trim();
+            const nim = document.getElementById('nim').value.trim();
+
+            if (!nama || !email || !nim) {
+                showAlert('Semua field harus diisi');
+                return;
+            }
+
+            document.getElementById('step1').classList.remove('active');
+            document.getElementById('step2').classList.add('active');
+            currentStep = 2;
+            updateProgress(2);
+        } else if (step === 2) {
+            const password = document.getElementById('password').value;
+            const confirmPassword = document.getElementById('confirm_password').value;
+
+            if (password.length < 8) {
+                showAlert('Password minimal 8 karakter');
+                return;
+            }
+
+            if (password !== confirmPassword) {
+                showAlert('Password tidak cocok');
+                return;
+            }
+
+            const nama = document.getElementById('nama').value;
+            const email = document.getElementById('email').value;
+            const nim = document.getElementById('nim').value;
+
+            document.getElementById('summaryNama').textContent = nama;
+            document.getElementById('summaryEmail').textContent = email;
+            document.getElementById('summaryNIM').textContent = nim;
+
+            document.getElementById('step2').classList.remove('active');
+            document.getElementById('step3').classList.add('active');
+            currentStep = 3;
+            updateProgress(3);
+        }
+    }
+
+    // Previous step
+    function prevStep(step) {
+        if (step === 2) {
+            document.getElementById('step2').classList.remove('active');
+            document.getElementById('step1').classList.add('active');
+            currentStep = 1;
+            updateProgress(1);
+        } else if (step === 3) {
+            document.getElementById('step3').classList.remove('active');
+            document.getElementById('step2').classList.add('active');
+            currentStep = 2;
+            updateProgress(2);
+        }
+    }
+
+    // Handle registration
+    document.getElementById('registerForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        const nama = document.getElementById('nama').value.trim();
+        const email = document.getElementById('email').value.trim();
+        const nim = document.getElementById('nim').value.trim();
+        const password = document.getElementById('password').value;
+
+        try {
+            const response = await fetch(API_BASE + 'register.php', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ nama, email, nim, password })
+            });
+
+            const data = await response.json();
+
+            if (data.success) {
+                showAlert('Registrasi berhasil! Mengalihkan ke login...', 'success');
+                setTimeout(() => {
+                    window.location.href = 'login.html';
+                }, 2000);
+            } else {
+                showAlert(data.message || 'Registrasi gagal');
+            }
+        } catch (error) {
+            showAlert('Gagal menghubungi server. Pastikan backend berjalan.');
+            console.error('Error:', error);
+        }
+    });
+</script>
+</body>
+</html>
